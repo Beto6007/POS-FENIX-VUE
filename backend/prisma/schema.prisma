@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id       Int       @id @default(autoincrement())
+  name     String    // Ej: "tacos", "bebidas"
+  products Product[]
+}
+
+model Product {
+  id         Int         @id @default(autoincrement())
+  name       String
+  price      Decimal
+  image      String?     // URL de la imagen si la usas
+  categoryId Int
+  category   Category    @relation(fields: [categoryId], references: [id])
+  orderItems OrderItem[]
+}
+
+model Table {
+  id     Int     @id @default(autoincrement())
+  name   String  // "Mesa 1", "Mesa 2"
+  seats     Int      @default(4)
+  status    String   @default("libre") // libre, ocupada, reservada
+  orders    Order[]
+}
+
+model Order {
+  id            Int         @id @default(autoincrement())
+  total         Decimal
+  status        String      @default("pending") // pending, ready, served, paid
+  type          String      @default("dinein") // dinein, takeaway, delivery
+  paymentMethod String?     // cash, card
+  customerName  String?
+  notes         String?
+  diners        Int         @default(1)
+  amountPaid    Decimal?    @default(0)
+  change        Decimal?    @default(0)
+  invoiceData   Json?       // { rfc, name, email, address, etc. }
+  dailyOrderNumber Int      @default(0)
+  uniqueId      String      @default("") // 10 chars random
+  createdAt     DateTime    @default(now())
+  
+  tables        Table[]
+  items         OrderItem[]
+  meseroId      Int?
+  mesero        Mesero?     @relation(fields: [meseroId], references: [id])
+  userId        Int?
+  user          User?       @relation(fields: [userId], references: [id])
+}
+
+model Settings {
+  id          Int     @id @default(1)
+  name        String  @default("POS FENIX")
+  address     String  @default("Dirección del Negocio")
+  phone       String  @default("555-000-0000")
+  email       String  @default("contacto@negocio.com")
+  rfc         String  @default("XAXX010101000")
+  razonSocial String  @default("Razón Social")
+  logo        String  @default("") // URL or base64
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  quantity  Int
+  price     Decimal
+  productId Int
+  product   Product @relation(fields: [productId], references: [id])
+  orderId   Int
+  order     Order   @relation(fields: [orderId], references: [id])
+}
+model Mesero {
+  id       Int       @id @default(autoincrement())
+  name     String
+  orders   Order[]
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  name      String?
+  role      String   @default("staff") // admin, staff
+  createdAt DateTime @default(now())
+  orders    Order[]
+}
